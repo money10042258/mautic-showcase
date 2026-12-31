@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Mautic 行銷自動化 — 依原版文件重現</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef0f6;--panel:#fff;--ink:#1d2440;--mut:#5c6584;--line:#d9deec;--brand:#4e5e9e;--brand2:#35477d;--acc:#f5a623;--ok:#1d9e75;--warn:#d97706;--bad:#d64545;--chip:#e8ecf7}
+@media(prefers-color-scheme:dark){:root{--bg:#11152a;--panel:#1a1f3a;--ink:#e8ebf8;--mut:#9aa3c4;--line:#2c3358;--brand:#7d90d6;--brand2:#2a3560;--chip:#242b4d}}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+.banner{background:var(--brand2);color:#fff;padding:10px 16px;font-size:14px;line-height:1.6}
+.banner b{color:var(--acc)}
+.layout{display:flex;min-height:calc(100vh - 44px)}
+nav{width:200px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:14px 10px}
+nav button{display:block;width:100%;text-align:left;padding:11px 12px;margin:2px 0;border:0;border-radius:8px;background:none;cursor:pointer;min-height:44px}
+nav button.on{background:var(--brand);color:#fff;font-weight:700}
+main{flex:1;padding:18px;max-width:1180px;margin:0 auto;width:100%}
+h1{font-size:24px;margin:4px 0 14px}h2{font-size:18px;margin:20px 0 10px}h3{font-size:15px;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.big{font-size:30px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
+th{background:var(--chip)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:44px;font-weight:600}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.acc{background:var(--acc);color:#231a00}
+.btn.sm{padding:6px 10px;min-height:36px;font-size:13px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}
+textarea{width:100%;min-height:110px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 10px;font-size:12px;margin:1px}
+.pts{font-weight:800;color:var(--brand)}
+.node{border:2px solid var(--brand);border-radius:12px;padding:12px 14px;background:var(--panel);max-width:560px}
+.node.dec{border-color:var(--acc);border-radius:4px 18px 4px 18px}
+.node.src{border-color:var(--ok)}
+.arrow{margin:4px 0 4px 26px;color:var(--mut);font-size:18px}
+.bar{height:18px;background:var(--brand);border-radius:4px;min-width:2px}
+.barrow{display:grid;grid-template-columns:160px 1fr 70px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.tag-ok{color:var(--ok);font-weight:700}.tag-sub{color:var(--warn);font-weight:700}.tag-mock{color:#8b5cf6;font-weight:700}.tag-block{color:var(--bad);font-weight:700}
+#toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;display:none;z-index:9;max-width:92vw}
+.mailprev{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel);white-space:pre-wrap;line-height:1.7}
+@media(max-width:760px){.layout{flex-direction:column}nav{width:100%;display:flex;flex-wrap:wrap;padding:8px}nav button{width:auto;white-space:nowrap}main{padding:12px}th,td{padding:8px 6px;font-size:13px}.barrow{grid-template-columns:105px 1fr 55px}}
+</style>
+</head>
+<body>
+<div class="banner"><b>誠實標示：</b>本站依 Mautic（mautic/mautic，約 11.3k 星）公開文件／README 規格重現，<b>非原版軟體</b>，未執行、未安裝原版程式。真寄信需 SMTP／SES 等寄送服務（blocked），寄送與開信點擊為本機模擬（mock）；資料為示範聯絡人，只存在這個分頁。</div>
+<div class="layout">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<div id="toast"></div>
+<script>
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3000)}
+var contacts=[
+{id:1,first:'小明',last:'王',email:'ming@example.tw',company:'明亮科技',city:'台北',points:85,stage:'商機',tags:['電子報','價格頁'],opens:6,clicks:3},
+{id:2,first:'美玲',last:'陳',email:'meiling@example.tw',company:'玲瓏設計',city:'台中',points:42,stage:'潛在客戶',tags:['電子報'],opens:3,clicks:1},
+{id:3,first:'志豪',last:'林',email:'zhihao@example.tw',company:'豪邁製造',city:'新北',points:120,stage:'商機',tags:['白皮書','價格頁'],opens:9,clicks:5},
+{id:4,first:'雅婷',last:'張',email:'yating@example.tw',company:'婷婷行銷',city:'高雄',points:15,stage:'新聯絡人',tags:[],opens:1,clicks:0},
+{id:5,first:'建國',last:'劉',email:'jianguo@example.tw',company:'建國工程',city:'台北',points:63,stage:'已接觸',tags:['電子報','研討會'],opens:4,clicks:2},
+{id:6,first:'淑芬',last:'黃',email:'shufen@example.tw',company:'芬芳食品',city:'台南',points:8,stage:'新聯絡人',tags:[],opens:0,clicks:0},
+{id:7,first:'俊傑',last:'吳',email:'junjie@example.tw',company:'傑出軟體',city:'新竹',points:97,stage:'商機',tags:['白皮書','研討會'],opens:7,clicks:4},
+{id:8,first:'怡君',last:'蔡',email:'yijun@example.tw',company:'君悅餐飲',city:'台北',points:35,stage:'潛在客戶',tags:['電子報'],opens:2,clicks:1}
+];
+var nextId=9;
+var segments=[
+{id:1,name:'高分熱門名單',field:'points',op:'>=',value:'60'},
+{id:2,name:'台北聯絡人',field:'city',op:'=',value:'台北'},
+{id:3,name:'商機階段',field:'stage',op:'=',value:'商機'}
+];
+var emails=[
+{id:1,name:'歡迎信',type:'範本信（活動觸發）',subject:'{contactfield=firstname}，歡迎加入！',body:'{contactfield=firstname} 你好，\n\n感謝訂閱。先送你一份入門指南，照著做就能上手。\n\n有問題直接回這封信，我們會回覆。',sent:0,opens:0,clicks:0,ab:'B 版主旨：你的入門指南來了'},
+{id:2,name:'價格頁追蹤信',type:'範本信（活動觸發）',subject:'{contactfield=firstname}，方案比較整理好了',body:'{contactfield=firstname} 你好，\n\n你看過的方案比較表整理好了，含價格與功能差異。\n\n想聊聊適合你的方案嗎？回信約時間。',sent:0,opens:0,clicks:0,ab:''},
+{id:3,name:'七月電子報',type:'分群信（寄給分群）',subject:'七月新功能與案例分享',body:'本月重點：新功能上線、客戶案例、免費研討會報名。\n\n點開看完整內容。',sent:0,opens:0,clicks:0,ab:''}
+];
+var pointRules=[
+{id:1,name:'開啟郵件',points:2},{id:2,name:'點擊郵件連結',points:5},
+{id:3,name:'造訪價格頁',points:15},{id:4,name:'下載白皮書',points:20},
+{id:5,name:'送出表單',points:10},{id:6,name:'取消訂閱',points:-100}
+];
+var campaign={name:'新名單培育活動',sourceSeg:1,nodes:[
+{id:1,kind:'action',label:'寄送郵件：歡迎信',emailId:1},
+{id:2,kind:'decision',label:'決策：有開啟歡迎信嗎？',yes:'加 10 分＋加標籤「已互動」',no:'等 3 天寄追蹤信（模擬直接判定）'},
+{id:3,kind:'action',label:'等 2 天 → 寄送郵件：價格頁追蹤信',emailId:2},
+{id:4,kind:'condition',label:'條件：分數 ≥ 60？',yes:'階段改為「商機」，通知業務',no:'留在培育流程'}
+]};
+var formFields=[{label:'名字',type:'text',req:true},{label:'Email',type:'email',req:true},{label:'公司',type:'text',req:false}];
+var log=[];
+var page='dash';
+var NAV=[['dash','儀表板'],['contacts','聯絡人'],['segments','分群'],['campaign','活動流程'],['emails','郵件'],['points','評分'],['forms','表單'],['reports','報表'],['coverage','覆蓋清單']];
+function segMembers(s){return contacts.filter(function(c){var v=c[s.field];if(s.field==='points'){var n=+s.value;return s.op==='>='?v>=n:s.op==='<='?v<=n:v===n}return String(v)===s.value})}
+function personalize(t,c){return t.replace(/\{contactfield=firstname\}/g,c.first).replace(/\{contactfield=lastname\}/g,c.last).replace(/\{contactfield=company\}/g,c.company)}
+function renderNav(){$('nav').innerHTML=NAV.map(function(n){return '<button class="'+(page===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+n[1]+'</button>'}).join('')}
+function go(p){page=p;render()}
+function render(){renderNav();({dash:vDash,contacts:vContacts,segments:vSegments,campaign:vCampaign,emails:vEmails,points:vPoints,forms:vForms,reports:vReports,coverage:vCoverage})[page]()}
+function vDash(){
+ var hot=contacts.filter(function(c){return c.points>=60}).length;
+ var sent=emails.reduce(function(a,e){return a+e.sent},0),op=emails.reduce(function(a,e){return a+e.opens},0);
+ $('main').innerHTML='<h1>儀表板</h1><div class="grid">'
+ +'<div class="card"><div class="mut">聯絡人總數</div><div class="big">'+contacts.length+'</div><div class="mut">已知聯絡人（示範資料）</div></div>'
+ +'<div class="card"><div class="mut">高分名單（≥60 分）</div><div class="big">'+hot+'</div><div class="mut">可交給業務跟進</div></div>'
+ +'<div class="card"><div class="mut">分群</div><div class="big">'+segments.length+'</div><div class="mut">規則動態更新</div></div>'
+ +'<div class="card"><div class="mut">已寄郵件（模擬）</div><div class="big">'+sent+'</div><div class="mut">開信 '+op+' 次（mock）</div></div></div>'
+ +'<h2>最近活動紀錄</h2><div class="card">'+(log.length?log.slice(-8).reverse().map(function(l){return '<div>・'+esc(l)+'</div>'}).join(''):'<span class="mut">還沒有紀錄。去「活動流程」按執行模擬，或到「表單」送出一筆試試。</span>')+'</div>'
+ +'<h2>核心迴圈</h2><div class="card">表單收名單 → 進分群 → 活動流程寄信 → 開信點擊加分 → 分數達標改階段通知業務 → 報表看成效。每一站都能在選單實際操作。</div>';
+}
+function vContacts(){
+ var rows=contacts.map(function(c){return '<tr><td><b>'+esc(c.last+c.first)+'</b><br><span class="mut">'+esc(c.email)+'</span></td><td>'+esc(c.company)+'<br><span class="mut">'+esc(c.city)+'</span></td><td class="pts">'+c.points+'</td><td>'+esc(c.stage)+'</td><td>'+c.tags.map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join('')+'</td><td>開 '+c.opens+'／點 '+c.clicks+'</td><td><button class="btn ghost sm" onclick="delContact('+c.id+')">刪除</button></td></tr>'}).join('');
+ $('main').innerHTML='<h1>聯絡人</h1><p class="mut">原版：聯絡人是行銷自動化的核心，含自訂欄位、標籤、階段、分數與活動時間軸。此處為示範資料，可新增刪除，分群與評分會即時連動。</p>'
+ +'<div class="row"><input id="q" placeholder="搜尋姓名／Email／公司" oninput="filterC(this.value)" style="flex:1;min-width:200px"></div>'
+ +'<table id="ctab"><tr><th>聯絡人</th><th>公司／城市</th><th>分數</th><th>階段</th><th>標籤</th><th>互動</th><th></th></tr>'+rows+'</table>'
+ +'<h2>新增聯絡人</h2><div class="card"><div class="row"><input id="nf" placeholder="名字"><input id="nl" placeholder="姓氏"><input id="ne" placeholder="Email" type="email"><input id="nco" placeholder="公司"><input id="nci" placeholder="城市"><button class="btn" onclick="addContact()">新增</button></div></div>';
+}
+function filterC(q){q=q.toLowerCase();var trs=$('ctab').rows;for(var i=1;i<trs.length;i++){trs[i].style.display=trs[i].textContent.toLowerCase().indexOf(q)>=0?'':'none'}}
+function addContact(){var f=$('nf').value.trim(),e=$('ne').value.trim();if(!f||!e){toast('名字和 Email 必填');return}contacts.push({id:nextId++,first:f,last:$('nl').value.trim(),email:e,company:$('nco').value.trim()||'—',city:$('nci').value.trim()||'—',points:0,stage:'新聯絡人',tags:[],opens:0,clicks:0});log.push('新增聯絡人 '+f+'（'+e+'）');render();toast('已新增聯絡人')}
+function delContact(id){contacts=contacts.filter(function(c){return c.id!==id});render();toast('已刪除')}
+function vSegments(){
+ var cards=segments.map(function(s){var m=segMembers(s);return '<div class="card"><h3 style="margin-top:0">'+esc(s.name)+'</h3><div class="mut">規則：'+esc(s.field)+' '+esc(s.op)+' '+esc(s.value)+'</div><div class="big">'+m.length+' <span style="font-size:14px">人</span></div><div>'+m.map(function(c){return '<span class="chip">'+esc(c.last+c.first)+'（'+c.points+'）</span>'}).join('')+'</div><div class="row"><button class="btn ghost sm" onclick="delSeg('+s.id+')">刪除分群</button></div></div>'}).join('');
+ $('main').innerHTML='<h1>分群 Segments</h1><p class="mut">原版：分群是依規則（欄位、行為、標籤、分數）動態更新的聯絡人群組，由排程重算；此處即時重算。改聯絡人分數或新增聯絡人，人數馬上變。</p><div class="grid">'+cards+'</div>'
+ +'<h2>建立分群</h2><div class="card"><div class="row"><input id="sn" placeholder="分群名稱"><select id="sf"><option value="points">分數 points</option><option value="city">城市 city</option><option value="stage">階段 stage</option></select><select id="so"><option>>=</option><option><=</option><option>=</option></select><input id="sv" placeholder="值（例：60／台北／商機）"><button class="btn" onclick="addSeg()">建立並預覽人數</button></div><div id="sprev" class="mut"></div></div>';
+}
+function addSeg(){var s={id:Date.now(),name:$('sn').value.trim()||'未命名分群',field:$('sf').value,op:$('so').value,value:$('sv').value.trim()};if(!s.value){toast('請填規則的值');return}segments.push(s);log.push('建立分群「'+s.name+'」，符合 '+segMembers(s).length+' 人');render();toast('分群已建立，符合 '+segMembers(s).length+' 人')}
+function delSeg(id){segments=segments.filter(function(s){return s.id!==id});render()}
+function vCampaign(){
+ var src=segments.filter(function(s){return s.id===campaign.sourceSeg})[0]||segments[0];
+ var nodes=campaign.nodes.map(function(n,i){
+  var cls=n.kind==='action'?'node':'node dec';
+  var kindName={action:'動作 Action',decision:'決策 Decision',condition:'條件 Condition'}[n.kind];
+  var extra=(n.yes?'<div class="mut">是 → '+esc(n.yes)+'<br>否 → '+esc(n.no)+'</div>':'');
+  return '<div class="arrow">↓</div><div class="'+cls+'"><span class="chip">'+kindName+'</span> <b>'+esc(n.label)+'</b>'+extra+'<div class="row"><button class="btn ghost sm" onclick="moveNode('+i+',-1)">↑ 上移</button><button class="btn ghost sm" onclick="moveNode('+i+',1)">↓ 下移</button><button class="btn ghost sm" onclick="delNode('+i+')">刪除節點</button></div></div>';
+ }).join('');
+ $('main').innerHTML='<h1>活動流程 Campaign Builder</h1><p class="mut">原版：視覺化畫布串接聯絡人來源（分群／表單）、動作、決策、條件與等待時間。此處可增刪、排序節點，並用示範聯絡人真跑一遍流程（寄信為 mock）。</p>'
+ +'<div class="row"><input id="cname" value="'+esc(campaign.name)+'" onchange="campaign.name=this.value"><label>來源分群 <select id="csrc" onchange="campaign.sourceSeg=+this.value;render()">'+segments.map(function(s){return '<option value="'+s.id+'"'+(src&&s.id===src.id?' selected':'')+'>'+esc(s.name)+'（'+segMembers(s).length+' 人）</option>'}).join('')+'</select></label><button class="btn acc" onclick="runCampaign()">▶ 執行模擬</button></div>'
+ +'<div class="node src"><span class="chip">聯絡人來源</span> <b>分群：'+esc(src?src.name:'—')+'</b><div class="mut">符合規則的聯絡人進入流程</div></div>'+nodes
+ +'<h2>新增節點</h2><div class="card"><div class="row"><select id="nk"><option value="action">動作</option><option value="decision">決策</option><option value="condition">條件</option></select><input id="nl2" placeholder="節點說明（例：加標籤 VIP）" style="flex:1;min-width:220px"><button class="btn" onclick="addNode()">加入流程</button></div></div>'
+ +'<h2>執行結果</h2><div class="card" id="crun"><span class="mut">按「執行模擬」後，這裡會逐人顯示走過的路徑與分數／階段變化。</span></div>';
+}
+function addNode(){var l=$('nl2').value.trim();if(!l){toast('請填節點說明');return}var k=$('nk').value;var n={id:Date.now(),kind:k,label:l};if(k!=='action'){n.yes='（自訂是路徑）';n.no='（自訂否路徑）'}campaign.nodes.push(n);render();toast('節點已加入')}
+function delNode(i){campaign.nodes.splice(i,1);render()}
+function moveNode(i,d){var j=i+d;if(j<0||j>=campaign.nodes.length)return;var t=campaign.nodes[i];campaign.nodes[i]=campaign.nodes[j];campaign.nodes[j]=t;render()}
+function runCampaign(){
+ var src=segments.filter(function(s){return s.id===campaign.sourceSeg})[0];if(!src){toast('先建一個分群');return}
+ var members=segMembers(src).slice();var out=[];
+ members.forEach(function(c){
+  var path=[];
+  campaign.nodes.forEach(function(n){
+   if(n.kind==='action'&&n.emailId){var e=emails.filter(function(x){return x.id===n.emailId})[0];e.sent++;var opened=(c.opens+c.id)%3!==0;if(opened){e.opens++;c.opens++;c.points+=2;if((c.clicks+c.id)%2===0){e.clicks++;c.clicks++;c.points+=5}}path.push('寄「'+e.name+'」→ '+(opened?'已開信 +2 分':'未開信'))}
+   else if(n.kind==='decision'){var yes=c.opens>0;if(yes){c.points+=10;if(c.tags.indexOf('已互動')<0)c.tags.push('已互動')}path.push('決策開信？'+(yes?'是，加 10 分＋標籤':'否，走追蹤路徑'))}
+   else if(n.kind==='condition'){var ok=c.points>=60;if(ok)c.stage='商機';path.push('條件分數≥60？'+(ok?'是，階段→商機，通知業務':'否，留在培育'))}
+   else path.push(n.label);
+  });
+  out.push('<div style="margin:8px 0"><b>'+esc(c.last+c.first)+'</b>（現 '+c.points+' 分，'+esc(c.stage)+'）<br><span class="mut">'+path.map(esc).join(' → ')+'</span></div>');
+ });
+ log.push('執行活動「'+campaign.name+'」，'+members.length+' 人進入流程');
+ $('crun').innerHTML=out.length?out.join(''):'<span class="mut">來源分群目前 0 人，換個分群再跑。</span>';
+ toast('活動模擬完成：'+members.length+' 人');
+}
+function vEmails(){
+ var rows=emails.map(function(e){var rate=e.sent?Math.round(e.opens/e.sent*100):0;return '<tr><td><b>'+esc(e.name)+'</b><br><span class="mut">'+esc(e.type)+'</span>'+(e.ab?'<br><span class="chip">A/B 測試</span> <span class="mut">'+esc(e.ab)+'</span>':'')+'</td><td>'+esc(e.subject)+'</td><td>'+e.sent+'</td><td>'+e.opens+'（'+rate+'%）</td><td>'+e.clicks+'</td><td><button class="btn ghost sm" onclick="editEmail('+e.id+')">編輯／預覽</button> <button class="btn sm" onclick="sendEmail('+e.id+')">寄給分群（mock）</button></td></tr>'}).join('');
+ $('main').innerHTML='<h1>郵件 Emails</h1><p class="mut">原版：範本信由活動／表單觸發，分群信寄給整個分群；支援個人化代碼 {contactfield=firstname}、A/B 測試、開信點擊追蹤。真寄送需自備 SMTP／SES（blocked），此處寄送為模擬，開信點擊依聯絡人互動紀錄推算。</p>'
+ +'<table><tr><th>郵件</th><th>主旨</th><th>已寄</th><th>開信</th><th>點擊</th><th>操作</th></tr>'+rows+'</table><div id="eedit"></div>';
+}
+function editEmail(id){var e=emails.filter(function(x){return x.id===id})[0];var c=contacts[0];
+ $('eedit').innerHTML='<h2>編輯：'+esc(e.name)+'</h2><div class="card"><div class="row"><input id="esub" value="'+esc(e.subject)+'" style="flex:1;min-width:240px"></div><textarea id="ebody">'+esc(e.body)+'</textarea><div class="row"><button class="btn" onclick="saveEmail('+id+')">儲存</button><label>預覽對象 <select id="eprev" onchange="prevEmail('+id+')">'+contacts.map(function(x){return '<option value="'+x.id+'">'+esc(x.last+x.first)+'</option>'}).join('')+'</select></label></div><h3>個人化預覽</h3><div class="mailprev" id="eprevbox"></div></div>';
+ prevEmail(id);
+}
+function prevEmail(id){var e=emails.filter(function(x){return x.id===id})[0];var c=contacts.filter(function(x){return x.id===+$('eprev').value})[0]||contacts[0];var sub=$('esub')?$('esub').value:e.subject;var body=$('ebody')?$('ebody').value:e.body;$('eprevbox').textContent='主旨：'+personalize(sub,c)+'\n\n'+personalize(body,c)}
+function saveEmail(id){var e=emails.filter(function(x){return x.id===id})[0];e.subject=$('esub').value;e.body=$('ebody').value;log.push('更新郵件「'+e.name+'」');render();toast('郵件已儲存')}
+function sendEmail(id){var e=emails.filter(function(x){return x.id===id})[0];var s=segments[0];var m=s?segMembers(s):contacts;m.forEach(function(c){e.sent++;if((c.opens+c.id)%3!==0){e.opens++;c.opens++;c.points+=2;if((c.clicks+c.id)%2===0){e.clicks++;c.clicks++;c.points+=5}}});log.push('寄出「'+e.name+'」給分群 '+(s?s.name:'全部')+'，'+m.length+' 人（mock）');render();toast('已模擬寄給 '+m.length+' 人，開信點擊已更新')}
+function vPoints(){
+ var rows=pointRules.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td><input type="number" value="'+r.points+'" style="width:90px" onchange="r2('+r.id+',this.value)"></td><td><button class="btn ghost sm" onclick="applyRule('+r.id+')">套用到聯絡人</button></td></tr>'}).join('');
+ var sorted=contacts.slice().sort(function(a,b){return b.points-a.points});
+ var max=Math.max.apply(null,sorted.map(function(c){return c.points}).concat([1]));
+ $('main').innerHTML='<h1>評分 Points（名單評分）</h1><p class="mut">原版：點數動作依行為加減分（開信、點擊、造訪頁面、下載、送表單），觸發器在達標時改階段／通知業務；另有點數群組分開計分（子集，未做）。改分數或套用規則，排行榜與分群即時連動。</p>'
+ +'<table><tr><th>點數動作</th><th>分數（可改）</th><th></th></tr>'+rows+'</table>'
+ +'<div class="row"><label>套用對象 <select id="pwho">'+contacts.map(function(c){return '<option value="'+c.id+'">'+esc(c.last+c.first)+'（'+c.points+' 分）</option>'}).join('')+'</select></label><span class="mut">觸發器：達 60 分自動改階段為「商機」</span></div>'
+ +'<h2>分數排行榜</h2><div class="card">'+sorted.map(function(c){return '<div class="barrow"><span>'+esc(c.last+c.first)+'</span><div class="bar" style="width:'+Math.max(2,c.points/max*100)+'%"></div><span class="pts">'+c.points+' 分</span></div>'}).join('')+'</div>';
+}
+function r2(id,v){pointRules.filter(function(r){return r.id===id})[0].points=+v||0;toast('規則分數已更新')}
+function applyRule(id){var r=pointRules.filter(function(x){return x.id===id})[0];var c=contacts.filter(function(x){return x.id===+$('pwho').value})[0];c.points+=r.points;if(c.points>=60&&c.stage!=='商機'){c.stage='商機';log.push(c.last+c.first+' 達 60 分觸發器：階段改為商機')}log.push(c.last+c.first+'「'+r.name+'」'+(r.points>=0?'+':'')+r.points+' 分，現 '+c.points+' 分');render();toast(c.last+c.first+' 現 '+c.points+' 分')}
+function vForms(){
+ var fields=formFields.map(function(f,i){return '<div class="row"><span class="chip">'+esc(f.type)+'</span><b>'+esc(f.label)+'</b>'+(f.req?'<span class="tag-block">必填</span>':'<span class="mut">選填</span>')+'<button class="btn ghost sm" onclick="delField('+i+')">移除</button></div>'}).join('');
+ var inputs=formFields.map(function(f){return '<div style="margin:10px 0"><label>'+esc(f.label)+(f.req?' *':'')+'<br><input id="ff_'+esc(f.label)+'" type="'+(f.type==='email'?'email':'text')+'" style="width:100%"></label></div>'}).join('');
+ $('main').innerHTML='<h1>表單 Forms</h1><p class="mut">原版：表單是主要接觸點，收集聯絡人資料換取資產下載／活動報名，送出後可加分、加標籤、進活動流程。此處送出真的新增聯絡人並 +10 分。</p>'
+ +'<h2>表單欄位（可增刪）</h2><div class="card">'+fields+'<div class="row"><input id="nfl" placeholder="欄位名稱"><select id="nft"><option value="text">文字</option><option value="email">Email</option><option value="tel">電話</option></select><button class="btn ghost" onclick="addField()">新增欄位</button></div></div>'
+ +'<h2>預覽並送出（示範落地頁表單）</h2><div class="card"><h3 style="margin-top:0">免費下載入門指南</h3>'+inputs+'<button class="btn acc" onclick="submitForm()">送出表單</button><div id="fmsg" class="mut" style="margin-top:8px"></div></div>';
+}
+function addField(){var l=$('nfl').value.trim();if(!l){toast('請填欄位名稱');return}formFields.push({label:l,type:$('nft').value,req:false});render()}
+function delField(i){formFields.splice(i,1);render()}
+function submitForm(){
+ var nameEl=$('ff_名字'),mailEl=$('ff_Email');
+ var name=nameEl?nameEl.value.trim():'',mail=mailEl?mailEl.value.trim():'';
+ if(!name||!mail||mail.indexOf('@')<0){$('fmsg').textContent='名字與有效 Email 必填。';return}
+ var exist=contacts.filter(function(c){return c.email===mail})[0];
+ if(exist){exist.points+=10;log.push('表單送出（既有聯絡人 '+exist.last+exist.first+'）+10 分，現 '+exist.points+' 分');$('fmsg').textContent='已更新既有聯絡人 '+exist.last+exist.first+'，+10 分，現 '+exist.points+' 分。';toast('表單已送出')}
+ else{var co=$('ff_公司');contacts.push({id:nextId++,first:name,last:'',email:mail,company:co&&co.value.trim()?co.value.trim():'—',city:'—',points:10,stage:'新聯絡人',tags:['表單名單'],opens:0,clicks:0});log.push('表單新名單 '+name+'（'+mail+'）+10 分，進培育活動');$('fmsg').textContent='新聯絡人 '+name+' 已建立，+10 分，標籤「表單名單」，可到聯絡人／分群查看。';toast('新名單已建立')}
+}
+function vReports(){
+ var maxSent=Math.max.apply(null,emails.map(function(e){return e.sent}).concat([1]));
+ var stages=['新聯絡人','潛在客戶','已接觸','商機'];
+ var maxSt=Math.max.apply(null,stages.map(function(s){return contacts.filter(function(c){return c.stage===s}).length}).concat([1]));
+ $('main').innerHTML='<h1>報表 Reports</h1><p class="mut">原版：報表量測活動、郵件、表單、落地頁成效；儀表板看總覽。此處數字來自你在本站的實際操作（寄信為 mock）。</p>'
+ +'<h2>郵件成效</h2><div class="card">'+emails.map(function(e){var rate=e.sent?Math.round(e.opens/e.sent*100):0;return '<div class="barrow"><span>'+esc(e.name)+'</span><div class="bar" style="width:'+Math.max(2,e.sent/maxSent*100)+'%"></div><span>寄 '+e.sent+'</span></div><div class="mut" style="margin:0 0 8px 170px">開信 '+e.opens+'（'+rate+'%）・點擊 '+e.clicks+'</div>'}).join('')+'</div>'
+ +'<h2>階段漏斗</h2><div class="card">'+stages.map(function(s){var n=contacts.filter(function(c){return c.stage===s}).length;return '<div class="barrow"><span>'+s+'</span><div class="bar" style="width:'+Math.max(2,n/maxSt*100)+'%"></div><span>'+n+' 人</span></div>'}).join('')+'</div>'
+ +'<h2>分群人數</h2><div class="card">'+segments.map(function(s){return '<div class="barrow"><span>'+esc(s.name)+'</span><div class="bar" style="width:'+Math.max(2,segMembers(s).length/Math.max(1,contacts.length)*100)+'%"></div><span>'+segMembers(s).length+' 人</span></div>'}).join('')+'</div>'
+ +'<div class="row"><button class="btn" onclick="exportCSV()">匯出聯絡人 CSV</button></div>';
+}
+function exportCSV(){
+ var csv='姓名,Email,公司,城市,分數,階段,標籤\n'+contacts.map(function(c){return [c.last+c.first,c.email,c.company,c.city,c.points,c.stage,c.tags.join('/')].join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='mautic-contacts.csv';a.click();toast('CSV 已下載');
+}
+function vCoverage(){
+ var items=[
+ ['聯絡人管理（欄位、標籤、階段、分數）','ok','已做：新增／刪除／搜尋，示範資料'],
+ ['公司 Companies','sub','子集：聯絡人公司欄位，未做公司清單頁'],
+ ['分群 Segments（規則動態更新）','ok','已做：欄位／分數規則，即時重算人數'],
+ ['活動流程 Campaign Builder（來源／動作／決策／條件）','ok','已做：節點增刪排序＋逐人執行模擬'],
+ ['郵件（範本信／分群信、個人化代碼）','ok','已做：編輯、{contactfield} 預覽、寄給分群'],
+ ['A/B 測試','sub','子集：標示 B 版主旨，未做自動判勝'],
+ ['真寄信（SMTP／SES／SendGrid 等）','block','blocked：需自備寄送服務與網域 SPF/DKIM'],
+ ['開信／點擊追蹤','mock','mock：依互動紀錄推算，非真追蹤像素'],
+ ['評分 Points（點數動作＋觸發器）','ok','已做：規則可改分、套用、60 分觸發改階段'],
+ ['點數群組 Point Groups','sub','子集：單一總分，未分群計分'],
+ ['階段 Stages','ok','已做：四階段＋漏斗報表'],
+ ['表單 Forms（欄位、送出後動作）','ok','已做：欄位增刪、送出建聯絡人＋加分'],
+ ['落地頁 Landing Pages','sub','子集：表單預覽充當示範落地頁，無拖拉編輯器'],
+ ['資產 Assets（下載檔案）','mock','mock：表單文案示意，未真提供檔案'],
+ ['焦點項目 Focus Items（彈窗／橫條）','sub','子集：未做'],
+ ['簡訊／社群管道','block','blocked：需外部服務帳號'],
+ ['網站追蹤碼（訪客行為）','block','blocked：需在真網站埋碼'],
+ ['儀表板 Dashboard','ok','已做：總覽卡＋活動紀錄'],
+ ['報表 Reports＋CSV 匯出','ok','已做：郵件成效、漏斗、分群、真下載 CSV'],
+ ['REST API／Webhook／CRM 整合','block','blocked：需原版後端與外部帳號']
+ ];
+ var name={ok:'<span class="tag-ok">已做</span>',sub:'<span class="tag-sub">子集</span>',mock:'<span class="tag-mock">mock</span>',block:'<span class="tag-block">blocked</span>'};
+ var done=items.filter(function(i){return i[1]==='ok'}).length;
+ $('main').innerHTML='<h1>覆蓋清單（依原版公開文件盤點）</h1><p class="mut">共 '+items.length+' 項：已做 '+done+'、子集 '+items.filter(function(i){return i[1]==='sub'}).length+'、mock '+items.filter(function(i){return i[1]==='mock'}).length+'、blocked '+items.filter(function(i){return i[1]==='block'}).length+'。來源：docs.mautic.org 概覽與功能文件；未執行未安裝原版。</p>'
+ +'<table><tr><th>#</th><th>原版功能</th><th>狀態</th><th>說明</th></tr>'
+ +items.map(function(i,x){return '<tr><td>'+(x+1)+'</td><td>'+esc(i[0])+'</td><td>'+name[i[1]]+'</td><td>'+esc(i[2])+'</td></tr>'}).join('')+'</table>';
+}
+render();
+</script>
+</body>
+</html>
